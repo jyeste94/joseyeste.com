@@ -21,3 +21,5 @@ pnpm-debug.log*
 .DS_Store
 
 package-lock.json
+comments-server/data/
+comments-server/.env

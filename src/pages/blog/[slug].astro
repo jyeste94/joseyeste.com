@@ -4,6 +4,7 @@ import LinkButton from "@/components/LinkButton.astro";
 import SectionContainer from "@/components/SectionContainer.astro";
 import { getCollection } from "astro:content";
 import DotnetStudyReader from "@/components/DotnetStudyReader.astro";
+import BlogComments from "@/components/BlogComments.astro";
 
 export async function getStaticPaths() {
   const posts = await getCollection("blog");
@@ -145,6 +146,8 @@ const studySchemaJSON = JSON.stringify(studySchema).replace(/[<>&\u2028\u2029]/g
           <Content />
         </article>
       )}
+
+      <BlogComments slug={post.slug} />
 
       <div
         class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-dashed border-gray-300 bg-white/70 p-6 dark:border-gray-800 dark:bg-gray-900/60"

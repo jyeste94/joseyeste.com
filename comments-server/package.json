@@ -1,0 +1,14 @@
+{
+  "name": "joseyeste-comments-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Servidor ligero de comentarios sin dependencias externas para joseyeste.com",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test.mjs"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

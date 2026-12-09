@@ -1,0 +1,447 @@
+---
+interface Props {
+  slug: string;
+}
+
+const { slug } = Astro.props;
+const configuredApiBase = import.meta.env.PUBLIC_COMMENTS_API_URL ?? "";
+const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? "";
+---
+
+<section
+  id="blog-comments"
+  data-slug={slug}
+  data-api-base={configuredApiBase}
+  data-turnstile-site-key={turnstileSiteKey}
+  class="space-y-6 rounded-2xl border border-gray-200 bg-white/70 p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900/60"
+  aria-labelledby="comments-heading"
+>
+  <div class="flex flex-wrap items-baseline justify-between gap-2">
+    <div>
+      <h2
+        id="comments-heading"
+        class="text-2xl font-semibold text-gray-900 dark:text-white"
+      >
+        Comentarios
+      </h2>
+      <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">
+        Abiertos a cualquiera sin registro. Protegidos contra spam y bots.
+      </p>
+    </div>
+    <span
+      data-comments-count
+      class="rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-700 dark:bg-gray-800 dark:text-gray-200"
+    >
+      0 comentarios
+    </span>
+  </div>
+
+  <form data-comment-form class="relative space-y-4" novalidate>
+    {/* Honeypot invisible para bots que rellenan formularios automáticamente */}
+    <div
+      class="pointer-events-none absolute -left-[9999px] h-0 w-0 overflow-hidden"
+      aria-hidden="true"
+    >
+      <label for="comment-website">Website</label>
+      <input
+        id="comment-website"
+        name="website"
+        type="text"
+        tabindex="-1"
+        autocomplete="off"
+      />
+    </div>
+
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div class="space-y-1.5">
+        <label
+          for="comment-author"
+          class="block text-sm font-medium text-gray-800 dark:text-gray-200"
+        >
+          Nombre
+        </label>
+        <input
+          id="comment-author"
+          name="author"
+          type="text"
+          required
+          minlength="2"
+          maxlength="50"
+          placeholder="Tu nombre o nick"
+          class="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 focus:border-yellow-500 focus:outline-none focus:ring-2 focus:ring-yellow-500/30 dark:border-gray-700 dark:bg-gray-950/70 dark:text-gray-100 dark:placeholder:text-gray-500"
+        />
+      </div>
+    </div>
+
+    <div class="space-y-1.5">
+      <label
+        for="comment-body"
+        class="block text-sm font-medium text-gray-800 dark:text-gray-200"
+      >
+        Comentario
+      </label>
+      <textarea
+        id="comment-body"
+        name="body"
+        rows="4"
+        required
+        minlength="3"
+        maxlength="1500"
+        placeholder="Comparte tu opinión, duda o experiencia..."
+        class="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 focus:border-yellow-500 focus:outline-none focus:ring-2 focus:ring-yellow-500/30 dark:border-gray-700 dark:bg-gray-950/70 dark:text-gray-100 dark:placeholder:text-gray-500"
+      ></textarea>
+      <p class="text-xs text-gray-500 dark:text-gray-400">
+        Máximo 1.500 caracteres y hasta 2 enlaces. Sin HTML.
+      </p>
+    </div>
+
+    {turnstileSiteKey && <div data-turnstile-container class="pt-1" />}
+
+    <div class="flex flex-wrap items-center gap-4">
+      <button
+        type="submit"
+        data-submit-btn
+        class="inline-flex items-center justify-center gap-2 rounded-xl bg-gray-900 px-5 py-2.5 text-sm font-semibold text-yellow-300 transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-yellow-400 dark:text-gray-950 dark:hover:bg-yellow-300"
+      >
+        Publicar comentario
+      </button>
+      <p
+        data-comment-status
+        role="status"
+        aria-live="polite"
+        class="text-sm text-gray-600 dark:text-gray-300"
+      ></p>
+    </div>
+  </form>
+
+  <div class="border-t border-gray-200 pt-5 dark:border-gray-800">
+    <ul data-comments-list class="space-y-4"></ul>
+    <p
+      data-comments-empty
+      class="text-sm text-gray-500 dark:text-gray-400"
+    >
+      Cargando comentarios...
+    </p>
+  </div>
+</section>
+
+<script>
+  type ChallengePayload = {
+    nonce: string;
+    slug: string;
+    ts: number;
+    difficulty: number;
+    minDwellMs: number;
+    sig: string;
+  };
+
+  type CommentItem = {
+    id: string;
+    author: string;
+    body: string;
+    createdAt: string;
+  };
+
+  declare global {
+    interface Window {
+      turnstile?: {
+        render: (el: HTMLElement, opts: Record<string, unknown>) => string;
+        reset: (id?: string) => void;
+      };
+    }
+  }
+
+  function resolveApiBase(configured: string): string {
+    const trimmed = configured.trim().replace(/\/+$/, "");
+    if (trimmed) return trimmed;
+    const host = window.location.hostname;
+    if (host === "localhost" || host === "127.0.0.1") {
+      return "http://localhost:8787";
+    }
+    return "https://comments.joseyeste.com";
+  }
+
+  async function solvePow(nonce: string, difficulty: number): Promise<number> {
+    if (!window.crypto?.subtle) {
+      throw new Error("El navegador requiere HTTPS para verificar el envío.");
+    }
+    const encoder = new TextEncoder();
+    const targetPrefix = "0".repeat(difficulty);
+    let counter = 0;
+    while (true) {
+      const digest = await window.crypto.subtle.digest(
+        "SHA-256",
+        encoder.encode(`${nonce}:${counter}`),
+      );
+      const bytes = new Uint8Array(digest);
+      let hex = "";
+      for (let i = 0; i < Math.ceil(difficulty / 2); i += 1) {
+        hex += bytes[i].toString(16).padStart(2, "0");
+      }
+      if (hex.startsWith(targetPrefix)) return counter;
+      counter += 1;
+      if (counter % 2000 === 0) {
+        await new Promise((r) => setTimeout(r, 0));
+      }
+    }
+  }
+
+  function formatCommentDate(iso: string): string {
+    try {
+      return new Date(iso).toLocaleDateString("es-ES", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      });
+    } catch {
+      return "";
+    }
+  }
+
+  function renderComments(
+    listEl: HTMLUListElement,
+    emptyEl: HTMLElement,
+    countEl: HTMLElement,
+    comments: CommentItem[],
+  ) {
+    listEl.replaceChildren();
+    countEl.textContent =
+      comments.length === 1 ? "1 comentario" : `${comments.length} comentarios`;
+
+    if (comments.length === 0) {
+      emptyEl.textContent = "Aún no hay comentarios. ¡Sé el primero en opinar!";
+      emptyEl.classList.remove("hidden");
+      return;
+    }
+
+    emptyEl.classList.add("hidden");
+    for (const item of comments) {
+      const li = document.createElement("li");
+      li.className =
+        "rounded-xl border border-gray-200 bg-white/80 p-4 dark:border-gray-800 dark:bg-gray-950/60";
+
+      const meta = document.createElement("div");
+      meta.className = "flex flex-wrap items-center justify-between gap-2";
+
+      const authorEl = document.createElement("strong");
+      authorEl.className = "text-sm font-semibold text-gray-900 dark:text-white";
+      authorEl.textContent = item.author;
+
+      const dateEl = document.createElement("time");
+      dateEl.dateTime = item.createdAt;
+      dateEl.className = "text-xs text-gray-500 dark:text-gray-400";
+      dateEl.textContent = formatCommentDate(item.createdAt);
+
+      meta.append(authorEl, dateEl);
+
+      const bodyEl = document.createElement("p");
+      bodyEl.className =
+        "mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-gray-700 dark:text-gray-200";
+      bodyEl.textContent = item.body;
+
+      li.append(meta, bodyEl);
+      listEl.appendChild(li);
+    }
+  }
+
+  function ensureTurnstileScript(): Promise<void> {
+    if (window.turnstile) return Promise.resolve();
+    const existing = document.querySelector<HTMLScriptElement>(
+      'script[data-turnstile-script="true"]',
+    );
+    if (existing) {
+      return new Promise((resolve) => {
+        existing.addEventListener("load", () => resolve(), { once: true });
+      });
+    }
+    return new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+      s.async = true;
+      s.defer = true;
+      s.dataset.turnstileScript = "true";
+      s.onload = () => resolve();
+      s.onerror = () => reject(new Error("No se pudo cargar Turnstile."));
+      document.head.appendChild(s);
+    });
+  }
+
+  function initBlogComments() {
+    const root = document.getElementById("blog-comments");
+    if (!root || root.dataset.initialized === "true") return;
+    root.dataset.initialized = "true";
+
+    const slug = root.dataset.slug ?? "";
+    const apiBase = resolveApiBase(root.dataset.apiBase ?? "");
+    const turnstileSiteKey = (root.dataset.turnstileSiteKey ?? "").trim();
+
+    const form = root.querySelector<HTMLFormElement>("[data-comment-form]");
+    const listEl = root.querySelector<HTMLUListElement>("[data-comments-list]");
+    const emptyEl = root.querySelector<HTMLElement>("[data-comments-empty]");
+    const countEl = root.querySelector<HTMLElement>("[data-comments-count]");
+    const statusEl = root.querySelector<HTMLElement>("[data-comment-status]");
+    const submitBtn = root.querySelector<HTMLButtonElement>("[data-submit-btn]");
+    const turnstileContainer = root.querySelector<HTMLElement>("[data-turnstile-container]");
+
+    if (!form || !listEl || !emptyEl || !countEl || !statusEl || !submitBtn || !slug) {
+      return;
+    }
+
+    let activeChallenge: ChallengePayload | null = null;
+    let challengeLoadedAt = 0;
+    let currentComments: CommentItem[] = [];
+    let turnstileToken = "";
+    let turnstileWidgetId: string | undefined;
+
+    function setStatus(message: string, isError = false) {
+      statusEl!.textContent = message;
+      statusEl!.className = isError
+        ? "text-sm text-red-600 dark:text-red-400"
+        : "text-sm text-gray-600 dark:text-gray-300";
+    }
+
+    async function loadChallenge() {
+      try {
+        const res = await fetch(
+          `${apiBase}/api/comments/challenge?slug=${encodeURIComponent(slug)}`,
+        );
+        if (!res.ok) return;
+        activeChallenge = (await res.json()) as ChallengePayload;
+        challengeLoadedAt = Date.now();
+      } catch {
+        activeChallenge = null;
+      }
+    }
+
+    async function loadComments() {
+      try {
+        const res = await fetch(
+          `${apiBase}/api/comments?slug=${encodeURIComponent(slug)}`,
+        );
+        if (!res.ok) throw new Error("Error al cargar comentarios.");
+        const data = (await res.json()) as { comments?: CommentItem[] };
+        currentComments = Array.isArray(data.comments) ? data.comments : [];
+        renderComments(listEl!, emptyEl!, countEl!, currentComments);
+      } catch {
+        emptyEl!.textContent =
+          "Los comentarios no están disponibles en este momento.";
+        emptyEl!.classList.remove("hidden");
+      }
+    }
+
+    if (turnstileSiteKey && turnstileContainer) {
+      ensureTurnstileScript()
+        .then(() => {
+          if (!window.turnstile || !turnstileContainer) return;
+          turnstileWidgetId = window.turnstile.render(turnstileContainer, {
+            sitekey: turnstileSiteKey,
+            callback: (token: string) => {
+              turnstileToken = token;
+            },
+            "expired-callback": () => {
+              turnstileToken = "";
+            },
+          });
+        })
+        .catch(() => {
+          setStatus("No se pudo cargar la verificación anti-bot.", true);
+        });
+    }
+
+    void loadComments();
+    void loadChallenge();
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const formData = new FormData(form);
+      const author = String(formData.get("author") ?? "").trim();
+      const body = String(formData.get("body") ?? "").trim();
+      const website = String(formData.get("website") ?? "").trim();
+
+      if (author.length < 2 || author.length > 50) {
+        setStatus("El nombre debe tener entre 2 y 50 caracteres.", true);
+        return;
+      }
+      if (body.length < 3 || body.length > 1500) {
+        setStatus("El comentario debe tener entre 3 y 1500 caracteres.", true);
+        return;
+      }
+      if (turnstileSiteKey && !turnstileToken) {
+        setStatus("Completa la verificación anti-bot antes de enviar.", true);
+        return;
+      }
+
+      submitBtn.disabled = true;
+      setStatus("Verificando envío...");
+
+      try {
+        if (!activeChallenge) {
+          await loadChallenge();
+        }
+        if (!activeChallenge) {
+          throw new Error("No se pudo conectar con el servidor de comentarios.");
+        }
+
+        const remainingDwell =
+          activeChallenge.minDwellMs - (Date.now() - challengeLoadedAt);
+        if (remainingDwell > 0) {
+          await new Promise((r) => setTimeout(r, remainingDwell + 50));
+        }
+
+        const powCounter = await solvePow(
+          activeChallenge.nonce,
+          activeChallenge.difficulty,
+        );
+
+        const res = await fetch(`${apiBase}/api/comments`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            slug,
+            author,
+            body,
+            website,
+            challenge: activeChallenge,
+            powCounter,
+            turnstileToken,
+          }),
+        });
+
+        const data = (await res.json()) as {
+          error?: string;
+          status?: string;
+          comment?: CommentItem;
+        };
+
+        if (!res.ok) {
+          throw new Error(data.error || "No se pudo publicar el comentario.");
+        }
+
+        form.reset();
+        turnstileToken = "";
+        if (window.turnstile && turnstileWidgetId !== undefined) {
+          window.turnstile.reset(turnstileWidgetId);
+        }
+
+        if (data.status === "pending") {
+          setStatus("Comentario enviado. Queda pendiente de revisión.");
+        } else if (data.comment) {
+          currentComments = [data.comment, ...currentComments];
+          renderComments(listEl, emptyEl, countEl, currentComments);
+          setStatus("Comentario publicado.");
+        }
+
+        await loadChallenge();
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : "Error al enviar el comentario.";
+        setStatus(message, true);
+        await loadChallenge();
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+  }
+
+  document.addEventListener("astro:page-load", initBlogComments);
+</script>
