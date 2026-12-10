@@ -7,14 +7,14 @@ import CodeIcon from "@/components/icons/Code.astro"
 import BlogPreview from "@/components/BlogPreview.astro"
 import Experience from "@/components/Experience.astro"
 import ProfileCheck from "@/components/icons/ProfileCheck.astro"
-import Projects from "@/components/Projects.astro"
 import SectionContainer from "@/components/SectionContainer.astro"
+import TechStack from "@/components/TechStack.astro"
 import Hero from "@/components/Hero.astro"
 ---
 
 <Layout
-  title="Portfolio de Jose Yeste - Desarrollador y Programador Web"
-  description="Contrata a Jose Yeste para crear tu aplicación web o móvil. Desarrollador Web especializado en backend, APIs, ecommerce y soluciones a medida."
+  title="Portfolio de Jose Yeste - Software Engineer & Back-end Developer"
+  description="Jose Yeste: Software Engineer y Back-end Developer (+9 años de experiencia) especializado en C# (.NET), PHP (Symfony), APIs, integraciones y ecommerce."
 >
   <main class="px-4">
     <SectionContainer class="py-16 md:py-36">
@@ -32,14 +32,14 @@ import Hero from "@/components/Hero.astro"
         <Experience />
       </SectionContainer>
 
-      <SectionContainer id="proyectos">
+      <SectionContainer id="stack">
         <h2
           class="flex items-center mb-6 text-3xl font-semibold gap-x-3 text-black/80 dark:text-white"
         >
           <CodeIcon class="size-7" />
-          Proyectos
+          Con qué trabajo
         </h2>
-        <Projects />
+        <TechStack />
       </SectionContainer>
 
       <BlogPreview />

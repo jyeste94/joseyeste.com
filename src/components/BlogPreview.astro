@@ -5,7 +5,7 @@ import { getCollection } from "astro:content";
 
 const posts = (await getCollection("blog"))
   .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf())
-  .slice(0, 3);
+  .slice(0, 4);
 
 const formatDate = (date: string) =>
   new Date(date).toLocaleDateString("es-ES", {
@@ -29,8 +29,8 @@ const formatDate = (date: string) =>
         Últimas notas de trabajo
       </h2>
       <p class="mt-2 text-base text-gray-600 dark:text-gray-300 max-w-2xl">
-        Documentación rápida de cosas que me funcionan en el día a día. Backend,
-        APIs y pequeños experimentos sin humo.
+        Notas técnicas sobre .NET, backend, APIs, ciberseguridad y desarrollo
+        web sin relleno.
       </p>
     </div>
     <LinkButton href="/blog">Ver blog</LinkButton>

@@ -1,45 +1,49 @@
 ---
 import ExperienceItem from "./ExperienceItem.astro"
-const EXPERIENCIE = [
+const EXPERIENCE = [
   {
-    date: "Actualmente...",
+    date: "Dic. 2023 - Actualidad",
     title: "Back-end Developer",
     company: "CDV",
     description:
-      "Responsable del desarrollo y mantenimiento del módulo de integración de trenes dentro del software de gestión para agencias de viajes.\n" +
-        "Integración de APIs de servicios ferroviarios, optimizando la creación y gestión de reservas.\n" +
-        "Implementación de pruebas unitarias y de integración siguiendo la metodología Test-Driven Development (TDD).\n" +
-        "Aplicación de la arquitectura hexagonal para mejorar la modularidad y mantenibilidad del código.",
-    //link: "https://twitch.tv/midudev",
+      "Desarrollo de integraciones ferroviarias y sistemas de búsqueda y disponibilidad de vuelos utilizando C# (.NET) y PHP (Symfony).\n" +
+      "Implementación de pruebas unitarias y de integración siguiendo Test-Driven Development (TDD).\n" +
+      "Aplicación de arquitectura hexagonal para mejorar la modularidad y mantenibilidad del código.",
   },
   {
     date: "Oct. 2020 - Nov. 2023",
-    title: "Technical Leader",
+    title: "Full Stack Developer",
     company: "Dosfarma",
     description:
-      "Dirigí el desarrollo de soluciones completas para comercio electrónico, supervisando el ciclo completo de desarrollo de software.\n" +
-        "Gestión de equipos utilizando Scrum, actuando como Scrum Master para asegurar la agilidad y eficiencia del proceso.\n" +
-        "Coordinación y análisis de nuevos desarrollos, mejorando continuamente las plataformas de comercio electrónico existentes.\n" +
-        "Implementación de mejores prácticas de desarrollo y arquitecturas escalables para soportar el crecimiento empresarial.",
+      "Desarrollo de soluciones backend y frontend a medida para la plataforma PrestaShop, optimizando la experiencia del usuario y la escalabilidad del comercio electrónico.\n" +
+      "Coordinación y análisis de nuevos desarrollos con metodologías ágiles (Scrum), realizando mejoras continuas sobre las plataformas existentes.\n" +
+      "Soporte técnico en proyectos de Business Intelligence (BI) e integración de datos con MySQL.",
   },
-    {
-        date: "Abr. 2017 - Oct. 2020    ",
-        title: "Desarrollador ecommerce",
-        company: "Clave Informatica SL",
-        description:
-            "Instalación y configuración de sistemas de Ecommerce, optimizando la funcionalidad y experiencia del usuario final.\n" +
-            "Configuración dominios y servidores web, garantizando la robustez y seguridad de las plataformas de comercio electrónico.\n" +
-            "Coordinación múltiples proyectos de Ecommerce, liderando la planificación y ejecución para cumplir con los objetivos de tiempo y calidad.\n" +
-            "Desarrollo y personalización de módulos para PrestaShop, mejorando la integración de funcionalidades específicas y la interacción con bases de datos MySQL y scripts en JavaScript.",
-    }
+  {
+    date: "May. 2018 - Oct. 2020",
+    title: "Desarrollador de eCommerce",
+    company: "Clave Informática S.L.",
+    description:
+      "Instalación y configuración de sistemas de ecommerce, optimizando la funcionalidad y la experiencia del usuario final.\n" +
+      "Configuración de dominios y servidores web, garantizando la estabilidad y seguridad de las plataformas.\n" +
+      "Planificación y coordinación de múltiples proyectos de ecommerce, junto con el desarrollo y personalización de módulos para PrestaShop con PHP, MySQL y JavaScript.",
+  },
+  {
+    date: "Abr. 2017 - May. 2018",
+    title: "Desarrollador de ETL",
+    company: "Clave Informática S.L.",
+    description:
+      "Análisis y extracción de datos desde diversas fuentes con Microsoft SQL Server.\n" +
+      "Optimización de procesos ETL (Extract, Transform, Load) de recopilación, garantizando la integridad y calidad de los datos.",
+  },
 ]
 ---
 
 <ol class="relative mt-16">
   {
-    EXPERIENCIE.map((experiencie) => (
-      <li class="">
-        <ExperienceItem {...experiencie} />
+    EXPERIENCE.map((experience) => (
+      <li>
+        <ExperienceItem {...experience} />
       </li>
     ))
   }
